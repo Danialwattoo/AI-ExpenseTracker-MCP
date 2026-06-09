@@ -10,7 +10,24 @@ from typing import Literal, List, Dict, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-DB_PATH = Path(__file__).parent / "expenses.db"
+# ── Database Path Configuration ────────────────────────────────────────────────
+
+env_db_path = os.environ.get("EXPENSE_DB_PATH")
+if env_db_path:
+    DB_PATH = Path(env_db_path)
+else:
+    # Check if the current directory is writable, otherwise use /tmp
+    local_path = Path(__file__).parent / "expenses.db"
+    try:
+        test_file = Path(__file__).parent / ".test_write"
+        test_file.touch()
+        test_file.unlink()
+        DB_PATH = local_path
+    except OSError:
+        DB_PATH = Path("/tmp/expenses.db")
+
+# Ensure the parent directory exists
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 class User(BaseModel):
     id: int | None = None
